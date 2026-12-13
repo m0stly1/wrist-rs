@@ -77,6 +77,7 @@ adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
 | 0.7 | 197,298 bytes | 0 |
 | 0.8 | 148,146 bytes | 0 |
 | 0.9 | 152,242 bytes | 0 |
+| 0.10 (experimental) | 45,746 bytes | 0 |
 
 R8 dependency shrinking and direct rendering landed together in 0.6. Android still manages display buffers. Removing one 480 × 480 RGBA bitmap eliminates 921,600 bytes of application pixel storage. APK size cannot predict battery life.
 
@@ -102,3 +103,21 @@ adb -s SERIAL shell am start -W -n dev.watch8.healthcheck/dev.watch8.surface.Hea
 adb -s SERIAL logcat -d -s WristHealthTest | tail
 adb -s SERIAL uninstall dev.watch8.healthcheck
 ```
+
+## Experimental 0.10 passive client
+
+The default build remains the AndroidX 0.9 fallback. Build it first to create the local signing key. Keep the key and both APKs for rollback.
+
+```sh
+python3 renderer-probe/build.py
+WATCH8_HEALTH=wire python3 renderer-probe/build.py
+adb -s SERIAL install -r renderer-probe/build/wire/rust-renderer-probe.apk
+# Restore the debuggable baseline with the same signing key
+adb -s SERIAL install -r -d renderer-probe/build/surface/rust-renderer-probe.apk
+```
+
+[wire.rs](renderer-probe/native/wire.rs) encodes requests and reads the two passive data types directly from protobuf bytes. [HeartRateService](renderer-probe/health-client/HeartRateService.java) handles Android service binding, Parcel framing and callbacks. The provider remains installed and controls sample timing. The listener retains the PASSIVE_DATA_BINDING permission. This implementation targets the internal Binder API v4 observed on SM-L335F and the AndroidX 1.1.0 wire format. Provider updates may break it. Roll back if registration fails or readings stop updating.
+
+The signed APK dropped from 152,242 to 45,746 bytes. DEX dropped from 279,356 to 43,512 bytes and from 264 classes to 25. The ARM library grew from 17,932 to 21,224 bytes. Battery life, CPU time and resident memory were not measured.
+
+For an isolated integration check, build with WATCH8_HEALTH=probe. The APK in build/probe uses dev.watch8.healthcheck, the same temporary package name as the synthetic test above. Remove the synthetic test before installing the probe. Unlike the synthetic test, the probe needs the same sensor, background and activity permissions as the face. Launch dev.watch8.healthcheck/dev.watch8.surface.Probe, check RustClockHealth logs for registration (11), flush (7) and delivery, then launch with --ez clear true to unregister (13) and uninstall the probe. The probe checks a synthetic mixed AndroidX event in memory and stores real readings only in its own private preferences.

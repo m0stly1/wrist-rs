@@ -8,3 +8,9 @@
 -dontwarn com.google.j2objc.annotations.**
 -dontwarn javax.annotation.**
 -dontwarn org.jetbrains.annotations.**
+
+# Compile-only annotations referenced by wearable-support.
+-dontwarn androidx.annotation.CallSuper
+-dontwarn androidx.annotation.ColorInt
+-dontwarn androidx.annotation.Nullable
+-dontwarn androidx.annotation.RequiresPermission

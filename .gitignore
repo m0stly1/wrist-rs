@@ -10,6 +10,7 @@
 !/renderer-probe/.gitignore
 !/renderer-probe/native/
 !/renderer-probe/health-test/
+!/renderer-probe/health-client/
 !/renderer-probe/res/
 !/renderer-probe/tools/
 !/renderer-probe/surface/

@@ -14,14 +14,18 @@ from cryptography.x509.oid import NameOID
 root = pathlib.Path(__file__).resolve().parent
 from prepare import CACHE as tools
 surface = os.environ.get("WATCH8_SURFACE", "1") == "1"
+variant = os.environ.get("WATCH8_HEALTH", "androidx")
+if variant not in ("androidx","probe","wire") or (not surface and variant != "androidx"):
+    raise ValueError("Invalid health variant")
+wire = variant != "androidx"
 src = root / "surface" if surface else root
 build = root / "build"
 if surface:
-    build = build / "surface"
+    build = build / (variant if wire else "surface")
 platform = tools / ("android35.jar" if surface else "android.jar")
 build.mkdir(exist_ok=True, parents=True)
 java = pathlib.Path((tools / "jre-home.txt").read_text()) / "bin/java"
-health_jars = dependencies(tools)
+health_jars = [] if wire else dependencies(tools)
 
 
 def run(*args):
@@ -48,7 +52,7 @@ run("clang", "--target=armv7-linux-androideabi28", "-fPIC", "-c", stub, "-o", bu
 subprocess.run([linker, "-flavor", "gnu", "-shared", "-soname", lib,
                 build / "stub.o", "-o", build / lib], check=True,
                env={**os.environ, "DYLD_LIBRARY_PATH": str(sysroot / "lib")})
-run("rustc", root / "native/clock.rs", *(["--cfg", "direct_surface"] if surface else []), "-L", "native=" + str(build), "--edition=2021", "--crate-type=cdylib",
+run("rustc", root / "native/clock.rs", *(["--cfg", "health_wire"] if wire else []), *(["--cfg", "direct_surface"] if surface else []), "-L", "native=" + str(build), "--edition=2021", "--crate-type=cdylib",
     "--target=armv7-linux-androideabi", "-C", "panic=abort", *(["-C", "lto=fat"] if surface else []), "-C", "opt-level=s",
     "-C", "strip=debuginfo", "-C", "linker=" + str(sysroot / "lib/rustlib" / host / "bin/rust-lld"),
     "-C", "linker-flavor=ld.lld", "-o", native)
@@ -60,8 +64,22 @@ classes = build / "classes"
 classes.mkdir(exist_ok=True)
 classpath = os.pathsep.join(str(p) for p in
     [platform, tools / "wearable-support.jar", tools / "wearable.jar"] + health_jars)
+sources = sorted((src / "java").rglob("*.java"))
+manifest = src / "AndroidManifest.xml"
+if wire:
+    client = root / "health-client"
+    sources = [p for p in sources if p.name != "HeartRateService.java"]
+    sources.append(client / "HeartRateService.java")
+    if variant == "probe":
+        sources.append(client / "Probe.java")
+        manifest = client / "AndroidManifest.xml"
+    else:
+        manifest = build / "AndroidManifest.xml"
+        manifest.write_text((src / "AndroidManifest.xml").read_text().replace(
+            'android:versionCode="9" android:versionName="0.9"',
+            'android:versionCode="10" android:versionName="0.10"'))
 run(java, "-jar", tools / "ecj.jar", "-source", "8", "-target", "8", "-proc:none",
-    "-classpath", classpath, "-d", classes, *sorted((src / "java").rglob("*.java")))
+    "-classpath", classpath, "-d", classes, *sources)
 with zipfile.ZipFile(build / "classes.jar", "w") as z:
     for path in classes.rglob("*.class"):
         z.write(path, path.relative_to(classes))
@@ -76,13 +94,17 @@ run(java, "-cp", tools / "r8.jar", *compiler, "--min-api", "28",
 run(tools / "aapt2", "compile", "--dir", root / "res", "-o", build / "resources.zip")
 unsigned = build / "unsigned.apk"
 run(tools / "aapt2", "link", "-o", unsigned, "-I", platform,
-    "--manifest", src / "AndroidManifest.xml", build / "resources.zip")
+    "--manifest", manifest, build / "resources.zip")
 with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as z:
     for path in dex.glob("*.dex"):
         z.write(path, path.name)
     z.write(native, "lib/armeabi-v7a/librustclock.so")
 
 key_path, cert_path = build / "test-key.der", build / "test-cert.der"
+if variant == "wire":
+    key_path, cert_path = (root / "build/surface" / name for name in ("test-key.der", "test-cert.der"))
+    if not key_path.exists() or not cert_path.exists():
+        raise RuntimeError("Build the AndroidX baseline first to establish rollback signing keys")
 if not key_path.exists():
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Watch8 diagnostic probe")])

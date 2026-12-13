@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
         </application>
     </manifest>""")
     import os
-    env=dict(os.environ,WATCH8_SURFACE='1')
+    env=dict(os.environ,WATCH8_SURFACE='1',WATCH8_HEALTH='androidx')
     env.setdefault('WATCH8_BUILD_TOOLS',str(root/'build/tools'))
     subprocess.run([sys.executable,copy/'build.py'],env=env,check=True)
     out.parent.mkdir(exist_ok=True)

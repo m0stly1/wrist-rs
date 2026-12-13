@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.watch8.healthcheck" android:versionCode="2">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <uses-feature android:name="android.hardware.type.watch"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND"/>
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <queries><package android:name="com.google.android.wearable.healthservices"/></queries>
+    <application android:allowBackup="false" android:label="Wrist passive probe">
+        <activity android:name="dev.watch8.surface.Probe" android:exported="true"/>
+        <service android:name="dev.watch8.surface.HeartRateService" android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING"/>
+    </application>
+</manifest>

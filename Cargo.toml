@@ -13,4 +13,4 @@ path = "renderer-probe/native/clock.rs"
 opt-level = 2
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(direct_surface)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(direct_surface)', 'cfg(health_wire)'] }

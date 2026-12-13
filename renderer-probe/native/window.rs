@@ -467,3 +467,6 @@ mod surface_tests {
 }
 
 include!("health.rs");
+
+#[cfg(any(test, health_wire))]
+mod wire;

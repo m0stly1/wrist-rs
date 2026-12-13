@@ -94,8 +94,7 @@ public final class RustClock extends WatchFaceService {
             ready=false;
             if(heart!=null)heart.unregisterOnSharedPreferenceChangeListener(this);
             if(--engines==0) {
-                try { androidx.health.services.client.HealthServices.getClient(RustClock.this)
-                    .getPassiveMonitoringClient().clearPassiveListenerServiceAsync(); }
+                try { HeartRateService.clear(RustClock.this); }
                 catch(RuntimeException ignored){}
             }
             super.onDestroy();
