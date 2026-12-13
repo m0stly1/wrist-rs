@@ -4,7 +4,6 @@
 -keepclassmembers class * extends **.GeneratedMessageLite$Builder { <fields>; }
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -dontobfuscate
--dontoptimize
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn com.google.j2objc.annotations.**
 -dontwarn javax.annotation.**

@@ -8,6 +8,7 @@ import android.view.SurfaceView;
 
 public final class Menu extends Activity implements SurfaceHolder.Callback {
     static { System.loadLibrary("rustclock"); }
+    private static native int render(android.view.Surface target);
     private static native int hit(int x,int y,int width,int height);
     private static final String[] APPS={"com.samsung.android.wear.shealth",
         "com.samsung.android.watch.timer","com.samsung.android.watch.alarm","com.samsung.android.watch.compass"};
@@ -23,7 +24,7 @@ public final class Menu extends Activity implements SurfaceHolder.Callback {
     public void surfaceCreated(SurfaceHolder holder){}
     public void surfaceDestroyed(SurfaceHolder holder){}
     public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){
-        int result=RustClock.render(holder.getSurface(),0,1,1,0,0,0,-1,-1,false,-1,false,false,true);
+        int result=render(holder.getSurface());
         android.util.Log.i("RustSurface","menu "+result+" format "+format+" size "+w+"x"+h);
     }
     @Override public boolean onTouchEvent(MotionEvent event){

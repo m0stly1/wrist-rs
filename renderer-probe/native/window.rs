@@ -45,8 +45,27 @@ struct Frame {
     prior: i32,
     pulse: bool,
     elapsed: bool,
+    header: bool,
 }
 impl Frame {
+    #[cfg(not(test))]
+    fn blank() -> Self {
+        Frame {
+            time: 0,
+            month: 1,
+            day: 1,
+            weekday: 0,
+            bpm: 0,
+            age: 0,
+            battery: -1,
+            steps: -1,
+            ambient: false,
+            prior: -1,
+            pulse: false,
+            elapsed: false,
+            header: false,
+        }
+    }
     fn valid(self) -> bool {
         (0..1440).contains(&self.time)
             && (1..=12).contains(&self.month)
@@ -101,6 +120,13 @@ impl Frame {
                 h * 70 / 100 + 7 * (w / 160 + 1)
             };
         }
+        if self.header && !self.ambient {
+            b.left = 0;
+            b.right = w;
+            let y = h * 13 / 100;
+            b.top = b.top.min(y);
+            b.bottom = b.bottom.max(y + 7 * (w / 200).max(1));
+        }
         if b.right <= b.left || b.bottom <= b.top {
             all
         } else {
@@ -130,7 +156,7 @@ impl Frame {
             self.pulse,
             self.elapsed,
         );
-        if full && !self.ambient {
+        if full && !self.ambient && p.intersects(h * 13 / 100, 7 * (w / 200).max(1)) {
             let mut line = Line::new();
             if self.battery >= 0 {
                 line.number(self.battery as u32);
@@ -146,6 +172,7 @@ impl Frame {
     }
 }
 
+include!("schedule.rs");
 mod readings;
 include!("meter.rs");
 
@@ -208,10 +235,7 @@ fn age(now: i64, measured: i64) -> i32 {
 }
 
 // Upper word: pulse age, lower word: daily total. -1 denotes no usable value.
-#[no_mangle]
-pub extern "system" fn Java_dev_watch8_surface_RustClock_health(
-    _: usize,
-    _: usize,
+fn health_values(
     now: i64,
     midnight_local: i64,
     measured: i64,
@@ -234,14 +258,12 @@ pub extern "system" fn Java_dev_watch8_surface_RustClock_health(
 #[cfg(test)]
 #[test]
 fn daily_rollover_and_dst() {
-    let health = Java_dev_watch8_surface_RustClock_health;
+    let health = health_values;
     let hour = 3600000;
     let today = 86400000i64 * 20500;
     let read = |now, off, stamp, prev| {
         let local: i64 = now + off as i64;
         health(
-            0,
-            0,
             now,
             local - local.rem_euclid(86400000),
             now - 60000,
@@ -266,42 +288,12 @@ fn daily_rollover_and_dst() {
 
 #[cfg(not(test))]
 #[no_mangle]
-pub unsafe extern "system" fn Java_dev_watch8_surface_RustClock_render(
+pub unsafe extern "system" fn Java_dev_watch8_surface_Menu_render(
     env: *mut c_void,
     _: *mut c_void,
     surface: *mut c_void,
-    time: i32,
-    month: i32,
-    day: i32,
-    weekday: i32,
-    bpm: i32,
-    age: i32,
-    battery: i32,
-    steps: i32,
-    ambient: u8,
-    prior: i32,
-    pulse: u8,
-    elapsed: u8,
-    show_menu: u8,
 ) -> i32 {
-    let f = Frame {
-        time,
-        month,
-        day,
-        weekday,
-        bpm,
-        age,
-        battery,
-        steps,
-        ambient: ambient != 0,
-        prior,
-        pulse: pulse != 0,
-        elapsed: elapsed != 0,
-    };
-    if !f.valid() || surface.is_null() {
-        return -1;
-    }
-    post(env, surface, f, show_menu != 0, None)
+    post(env, surface, Frame::blank(), true, None)
 }
 
 #[cfg(not(test))]
@@ -312,7 +304,7 @@ unsafe fn post(
     show_menu: bool,
     meter: Option<Meter>,
 ) -> i32 {
-    if surface.is_null() {
+    if !f.valid() || surface.is_null() {
         return -1;
     }
     let win = ANativeWindow_fromSurface(env, surface);
@@ -408,6 +400,7 @@ mod surface_tests {
                     prior: minute - 1,
                     pulse: minute % 4 == 0,
                     elapsed: true,
+                    header: false,
                 };
                 assert!(f.valid());
                 let d = f.damage(w as i32, w as i32);

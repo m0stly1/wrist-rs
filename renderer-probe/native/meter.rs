@@ -130,21 +130,7 @@ pub unsafe extern "system" fn Java_dev_watch8_surface_Meter_render(
     if force == 0 && m == Meter::new(old_steps, old_pressure) {
         return 0;
     }
-    let full = Frame {
-        time: 0,
-        month: 1,
-        day: 1,
-        weekday: 0,
-        bpm: 0,
-        age: 0,
-        battery: -1,
-        steps: -1,
-        ambient: false,
-        prior: -1,
-        pulse: false,
-        elapsed: false,
-    };
-    post(env, surface, full, false, Some(m))
+    post(env, surface, Frame::blank(), false, Some(m))
 }
 #[cfg(test)]
 #[test]

@@ -5,24 +5,23 @@ import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import java.util.Calendar;
+
 
 public final class RustClock extends WatchFaceService {
     static { System.loadLibrary("rustclock"); }
-    static native int render(Surface surface, int time, int month, int day, int weekday,
-        int bpm, int age, int battery, int steps, boolean ambient, int previous,
-        boolean pulseChanged, boolean ageChanged, boolean menu);
-    static native long health(long now,long midnightLocal,long measured,long stamp,int stampOffset,int count);
+    private static native long update(Surface surface, long now, int localMinute,
+        long measured, int pulse, long stamp, int stampOffset, int steps, int battery,
+        boolean ambient, long previous, int previousSteps);
     private static int engines;
     @Override public Engine onCreateEngine() { return new ClockEngine(); }
     private final class ClockEngine extends WatchFaceService.Engine
             implements SharedPreferences.OnSharedPreferenceChangeListener {
         private java.util.TimeZone zone=java.util.TimeZone.getDefault();
-        private final Calendar calendar=Calendar.getInstance(zone);
         private SharedPreferences heart;
         private BatteryManager battery;
-        private int prev=-1,date,level,steps,bpm,elapsed;
-        private boolean ambient,ready;
+        private long prev=-1;
+        private int previousSteps=-1;
+        private boolean ready;
         @Override public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
             holder.setFormat(android.graphics.PixelFormat.RGBA_8888);
@@ -38,7 +37,7 @@ public final class RustClock extends WatchFaceService {
             super.onVisibilityChanged(visible);
             if (visible) {
                 java.util.TimeZone current=java.util.TimeZone.getDefault();
-                if(!zone.equals(current)){zone=current;calendar.setTimeZone(zone);}
+                zone=current;
                 draw(false);
             }
         }
@@ -59,30 +58,23 @@ public final class RustClock extends WatchFaceService {
             Surface surface=getSurfaceHolder().getSurface();
             if(surface==null || !surface.isValid())return;
             long now=System.currentTimeMillis();
-            calendar.setTimeInMillis(now);
-            int today=calendar.get(Calendar.YEAR)*400+calendar.get(Calendar.DAY_OF_YEAR);
-            int time=calendar.get(Calendar.HOUR_OF_DAY)*60+calendar.get(Calendar.MINUTE);
             boolean dim=isInAmbientMode();
-            long values=-1L;
-            if(!dim){
-                long stamp=heart.getLong("steps_at",0);
-                long midnightLocal=now+zone.getOffset(now)-time*60000L
-                    -calendar.get(Calendar.SECOND)*1000L-calendar.get(Calendar.MILLISECOND);
-                values=health(now,midnightLocal,heart.getLong("measured_at",0),
-                    stamp,stamp>0?zone.getOffset(stamp):0,heart.getInt("steps",-1));
-            }
-            int minutes=(int)(values>>32), count=(int)values;
-            int pulse=minutes<0?0:heart.getInt("bpm",0);
+            long stamp=dim?0:heart.getLong("steps_at",0);
+            int steps=stamp>0?heart.getInt("steps",-1):-1;
+            long measured=dim?0:heart.getLong("measured_at",0);
+            int pulse=measured>0?heart.getInt("bpm",0):0;
             int charge=dim?-1:battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-            if(charge<0 || charge>100)charge=-1;
-            boolean full=force || prev<0 || today!=date || dim!=ambient || level!=charge || steps!=count;
-            if(!full && time==prev && pulse==bpm && elapsed==minutes)return;
-            int rc=render(surface,time,calendar.get(Calendar.MONTH)+1,calendar.get(Calendar.DAY_OF_MONTH),
-                    calendar.get(Calendar.DAY_OF_WEEK)-1,pulse,Math.max(0,minutes),charge,count,dim,
-                    full?-1:prev,pulse!=bpm,minutes!=elapsed || (bpm==0)!=(pulse==0),false);
-            if(rc<0){prev=-1;android.util.Log.e("RustSurface","render failed "+rc);return;}
+            int localMinute=(int)Math.floorDiv(now+zone.getOffset(now),60000L);
+            long next=update(surface,now,localMinute,measured,pulse,stamp,
+                stamp>0?zone.getOffset(stamp):0,steps,charge,dim,force?-1:prev,previousSteps);
+            if(next<0){
+                prev=-1;
+                android.util.Log.e("RustSurface","render failed "+next);
+                return;
+            }
             if(prev<0)android.util.Log.i("RustSurface","native frame posted");
-            prev=time;date=today;ambient=dim;level=charge;steps=count;bpm=pulse;elapsed=minutes;
+            prev=next;
+            previousSteps=steps;
         }
         @Override public void onDestroy(){
             ready=false;

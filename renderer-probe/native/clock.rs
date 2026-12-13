@@ -25,6 +25,13 @@ struct Surface<'a> {
     clip: Option<[usize; 4]>,
 }
 
+impl Surface<'_> {
+    fn intersects(&self, y: usize, h: usize) -> bool {
+        self.clip
+            .is_none_or(|[_, top, _, bottom]| top < y + h && y < bottom)
+    }
+}
+
 fn rect(
     pixels: &mut Surface<'_>,
     width: usize,
@@ -77,6 +84,9 @@ fn draw(
     let total_width = 4 * digit_width + 3 * gap + 5 * scale;
     let start_x = width.saturating_sub(total_width) / 2;
     let start_y = height * 32 / 100;
+    if !pixels.intersects(start_y, 28 * scale) {
+        return;
+    }
     let values = [hour / 10, hour % 10, minute / 10, minute % 10];
     let old = previous.max(0) as u32;
     let prior = [old / 600, old / 60 % 10, old % 60 / 10, old % 10];
@@ -91,6 +101,12 @@ fn draw(
             continue;
         }
         let x = start_x + index * (digit_width + gap) + if index >= 2 { 5 * scale } else { 0 };
+        if pixels
+            .clip
+            .is_some_and(|[left, _, right, _]| x >= right || x + digit_width <= left)
+        {
+            continue;
+        }
         let y = start_y;
         let segments = [
             (x + thickness, y, digit_width - 2 * thickness, thickness),
@@ -283,7 +299,7 @@ fn details(
     ];
     let scale = (width / 160).max(1);
     let muted = 0xff9caab5u32 as i32;
-    if full {
+    if full && pixels.intersects(height * 21 / 100, 7 * scale) {
         let mut date = Line::new();
         date.push(days[weekday]);
         date.push(" ");
@@ -303,7 +319,7 @@ fn details(
     if ambient {
         return;
     }
-    if full || pulse_changed {
+    if (full || pulse_changed) && pixels.intersects(height * 70 / 100, 7 * (scale + 1)) {
         if !full {
             rect(
                 pixels,
@@ -333,7 +349,9 @@ fn details(
             0xff50e6a8u32 as i32,
         );
     }
-    if full || age_changed {
+    if (full || age_changed)
+        && pixels.intersects(height * 80 / 100, 7 * scale.saturating_sub(1).max(1))
+    {
         if !full {
             rect(
                 pixels,

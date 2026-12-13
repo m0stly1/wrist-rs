@@ -2,11 +2,11 @@
 
 A Rust watch face and a small set of tools for Wear OS, built and tested on a Samsung Galaxy Watch8 (SM-L335F). The goal is a week between charges while keeping wrist wake, phone notifications, passive heart rate and manual GPS workouts. **Seven days remains a target.** There is no controlled battery-life comparison yet.
 
-The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
+Version 0.8 schedules frame updates in Rust. The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
 
 ## How it works
 
-- [Renderer](renderer-probe/native/clock.rs) draws digits and glyphs into pixels. The [window code](renderer-probe/native/window.rs) locks an Android native window, respects the returned damage rectangle, and posts the frame. It redraws the full surface when Android expands the requested region.
+- [Renderer](renderer-probe/native/clock.rs) draws digits and glyphs into pixels. The [frame scheduler](renderer-probe/native/schedule.rs) converts local minutes into calendar fields and compares the new display state with the last posted frame. The [window code](renderer-probe/native/window.rs) locks an Android native window, respects the returned damage rectangle, and posts the frame. It redraws the full surface when Android expands the requested region.
 - [Meter](renderer-probe/native/meter.rs) counts steps from a baseline and filters pressure changes. [Relative height](renderer-probe/native/readings.rs) uses a local pressure reference. Weather changes can affect readings. The result is not elevation above sea level.
 - [Android bridge](renderer-probe/surface/java/dev/watch8/surface/) handles the wallpaper lifecycle, launcher, system clock, sensor callbacks and passive Health Services data. The meter releases both direct sensor subscriptions when it loses focus. The face keeps using passive daily totals. Samsung Health and Google Play services stay installed.
 
@@ -75,6 +75,7 @@ adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
 | 0.5 | 3,449,507 bytes | 1 |
 | 0.6 | 193,202 bytes | 0 |
 | 0.7 | 197,298 bytes | 0 |
+| 0.8 | 148,146 bytes | 0 |
 
 R8 dependency shrinking and direct rendering landed together in 0.6. Android still manages display buffers. Removing one 480 × 480 RGBA bitmap eliminates 921,600 bytes of application pixel storage. APK size cannot predict battery life.
 
@@ -83,3 +84,6 @@ On the test watch, opening the meter in 0.7 increased step-counter subscriptions
 ## License
 
 Licensed under the [MIT License](LICENSE).
+
+
+Version 0.8 also enables R8 optimization. On a 480 × 480 display, a change to only the step count or battery level requests a 480 × 14 region. Android may expand this to the full surface. Tests compare partial updates with full redraws and check all dates in a 400-year Gregorian cycle.
