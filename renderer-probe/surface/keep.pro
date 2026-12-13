@@ -1,0 +1,11 @@
+-keep class dev.watch8.surface.** { *; }
+-keepclassmembers class * implements android.os.Parcelable { public static ** CREATOR; }
+-keepclassmembers class * extends **.GeneratedMessageLite { <fields>; }
+-keepclassmembers class * extends **.GeneratedMessageLite$Builder { <fields>; }
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+-dontobfuscate
+-dontoptimize
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn com.google.j2objc.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.jetbrains.annotations.**

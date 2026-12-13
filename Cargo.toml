@@ -1,0 +1,15 @@
+[package]
+name = "wrist-rs"
+version = "0.7.0"
+edition = "2021"
+publish = false
+
+[[test]]
+name = "watch"
+path = "renderer-probe/native/clock.rs"
+
+[profile.test]
+opt-level = 2
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(direct_surface)'] }

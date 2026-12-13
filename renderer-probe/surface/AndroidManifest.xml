@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.watch8.surface" android:versionCode="7" android:versionName="0.7">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
+    <uses-feature android:name="android.hardware.type.watch" android:required="true" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <package android:name="com.google.android.wearable.healthservices" /></queries>
+    <application android:icon="@drawable/rust_watch" android:label="Rust Watch" android:hasCode="true"
+        android:debuggable="true" android:allowBackup="false">
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+        <activity android:name=".Meter" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity android:name=".Menu" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <service android:name=".HeartRateService" android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING" />
+        <service android:name=".RustClock" android:label="Rust Watch"
+            android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@drawable/preview" />
+            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/preview" />
+        </service>
+    </application>
+</manifest>

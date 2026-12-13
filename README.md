@@ -1,0 +1,81 @@
+# wrist-rs
+
+A Rust watch face and a small set of tools for Wear OS, built and tested on a Samsung Galaxy Watch8 (SM-L335F). The goal is a week between charges while keeping wrist wake, phone notifications, passive heart rate and manual GPS workouts. **Seven days remains a target.** There is no controlled battery-life comparison yet.
+
+The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
+
+## How it works
+
+- [Renderer](renderer-probe/native/clock.rs) draws digits and glyphs into pixels. The [window code](renderer-probe/native/window.rs) locks an Android native window, respects the returned damage rectangle, and posts the frame. It redraws the full surface when Android expands the requested region.
+- [Meter](renderer-probe/native/meter.rs) counts steps from a baseline and filters pressure changes. [Relative height](renderer-probe/native/readings.rs) uses a local pressure reference. Weather changes can affect readings. The result is not elevation above sea level.
+- [Android bridge](renderer-probe/surface/java/dev/watch8/surface/) handles the wallpaper lifecycle, launcher, system clock, sensor callbacks and passive Health Services data. The meter releases both direct sensor subscriptions when it loses focus. The face keeps using passive daily totals. Samsung Health and Google Play services stay installed.
+
+The app stores recent health values in local preferences. It has no network permission. It does not replace the watch firmware or system launcher.
+
+## Test on a development machine
+
+With stable Rust installed, run the following from the repository root. No watch or Android SDK is needed for these tests.
+
+```sh
+cargo test --locked
+```
+
+Tests cover drawing bounds, full-day redraw comparisons, sensor resets, pressure calculations, local day boundaries, daylight saving time and menu hit targets.
+
+## Build the experimental APK
+
+The build script targets macOS and the watch's 32-bit ARM ABI. It uses Rust with rustup, Python 3, Java 21 and Clang from the Xcode command line tools. Set `JAVA_HOME` to your Java 21 home. No Android Studio installation is required.
+
+```sh
+rustup target add armv7-linux-androideabi
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install cryptography
+python renderer-probe/prepare.py
+python renderer-probe/build.py
+```
+
+The two scripts fetch the Android 35 platform, build tools and dependencies, verifying downloads against [pinned checksums](renderer-probe/checksums.json). The first build creates a private development key in `renderer-probe/build/surface/`. Keep the key and certificate together, backed up privately. Deleting the build directory also deletes this key. Android requires the same signer for an in-place update.
+
+## Try it on a watch
+
+Use Android Platform Tools and a paired ADB connection. Replace `SERIAL` with the watch entry from `adb devices`.
+
+```sh
+adb -s SERIAL install -r renderer-probe/build/surface/rust-renderer-probe.apk
+adb -s SERIAL shell am start -n dev.watch8.surface/.Menu
+```
+
+Grant physical activity and sensor permissions in the watch's app settings if you want steps and heart rate. Passive heart rate also needs background access. A reading can take time to arrive.
+
+### Experimental watch face selection
+
+The face uses a deprecated Wear OS service and a device-specific ADB helper. Support in the standard picker and persistence across reboots are unverified. Only try this if you can restore a working face. The menu works independently.
+
+First record your existing wallpaper component. Keep the exact package/class pair so you can switch back.
+
+```sh
+adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
+adb -s SERIAL push renderer-probe/build/surface/helper/helper-dex.jar /data/local/tmp/wrist-helper.jar
+adb -s SERIAL shell 'CLASSPATH=/data/local/tmp/wrist-helper.jar app_process /system/bin SetWallpaper dev.watch8.surface/dev.watch8.surface.RustClock'
+adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
+```
+
+To restore, substitute the saved pair for `ORIGINAL_PACKAGE/ORIGINAL_CLASS`. Check the watch display before uninstalling anything.
+
+```sh
+adb -s SERIAL shell 'CLASSPATH=/data/local/tmp/wrist-helper.jar app_process /system/bin SetWallpaper ORIGINAL_PACKAGE/ORIGINAL_CLASS'
+adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
+```
+
+## Measurements
+
+| Build | Signed development APK | App-owned full-frame pixel buffers |
+| --- | ---: | ---: |
+| 0.5 | 3,449,507 bytes | 1 |
+| 0.6 | 193,202 bytes | 0 |
+| 0.7 | 197,298 bytes | 0 |
+
+R8 dependency shrinking and direct rendering landed together in 0.6. Android still manages display buffers. Removing one 480 × 480 RGBA bitmap eliminates 921,600 bytes of application pixel storage. APK size cannot predict battery life.
+
+On the test watch, opening the meter in 0.7 increased step-counter subscriptions from one to two and barometer subscriptions from zero to one. Both returned to baseline when the watch went idle. Physical elevation accuracy and long-term power use remain unverified.
