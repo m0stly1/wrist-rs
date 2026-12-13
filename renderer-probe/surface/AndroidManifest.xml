@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.watch8.surface" android:versionCode="8" android:versionName="0.8">
+    package="dev.watch8.surface" android:versionCode="9" android:versionName="0.9">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
     <uses-feature android:name="android.hardware.type.watch" android:required="true" />
     <uses-permission android:name="android.permission.BODY_SENSORS" />

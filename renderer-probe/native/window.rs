@@ -247,7 +247,7 @@ fn health_values(
         && stamp <= now
         && count >= 0
         // Local midnight expressed on the local timeline, including on DST days.
-        && (0..86_400_000).contains(&stamp.saturating_add(stamp_offset as i64).saturating_sub(midnight_local))
+        && same_day(stamp,stamp_offset,midnight_local)
     {
         count
     } else {
@@ -466,38 +466,4 @@ mod surface_tests {
     }
 }
 
-// Health Services may repeat the daily total in many batches. Persist it only
-// when it changes or belongs to a new local day. A fresh pulse keeps its time
-// even when its value is unchanged. Recover when the wall clock moved back.
-#[no_mangle]
-pub extern "system" fn Java_dev_watch8_surface_HeartRateService_changes(
-    _: usize,
-    _: usize,
-    now: i64,
-    midnight: i64,
-    old_pulse: i64,
-    pulse: i64,
-    bpm: i32,
-    old_step_time: i64,
-    step_time: i64,
-    old_steps: i32,
-    steps: i32,
-) -> i32 {
-    let newer = |old: i64, stamp: i64| stamp > 0 && stamp <= now && (old > now || stamp > old);
-    let heart = (1..=300).contains(&bpm) && newer(old_pulse, pulse);
-    let daily = steps >= 0
-        && step_time >= midnight
-        && newer(old_step_time, step_time)
-        && (old_steps != steps || old_step_time < midnight || old_step_time > now);
-    heart as i32 | ((daily as i32) << 1)
-}
-#[cfg(test)]
-#[test]
-fn filter_replayed_health_samples() {
-    let changes = Java_dev_watch8_surface_HeartRateService_changes;
-    assert_eq!(changes(0, 0, 500, 200, 300, 400, 75, 300, 400, 20, 20), 1);
-    assert_eq!(changes(0, 0, 500, 200, 300, 300, 75, 100, 400, 0, 0), 2);
-    assert_eq!(changes(0, 0, 500, 200, 300, 501, 75, 300, 400, 20, 21), 2);
-    assert_eq!(changes(0, 0, 500, 200, 300, 400, 301, 100, 199, 20, 21), 0);
-    assert_eq!(changes(0, 0, 500, 200, 600, 400, 75, 600, 400, 20, 20), 3);
-}
+include!("health.rs");

@@ -19,6 +19,17 @@ public final class RustClock extends WatchFaceService {
         private java.util.TimeZone zone=java.util.TimeZone.getDefault();
         private SharedPreferences heart;
         private BatteryManager battery;
+        private long measuredAt, stepTime;
+        private int cachedBpm, cachedSteps;
+        private boolean healthDirty=true;
+        private void refreshHealth(){
+            boolean permitted=!"permission".equals(heart.getString("status",""));
+            measuredAt=permitted?heart.getLong("measured_at",0):0;
+            cachedBpm=measuredAt>0?heart.getInt("bpm",0):0;
+            stepTime=permitted?heart.getLong("steps_at",0):0;
+            cachedSteps=stepTime>0?heart.getInt("steps",-1):-1;
+            healthDirty=false;
+        }
         private long prev=-1;
         private int previousSteps=-1;
         private boolean ready;
@@ -31,7 +42,9 @@ public final class RustClock extends WatchFaceService {
             if (++engines==1) HeartRateService.register(RustClock.this);
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-            if (isVisible() && !isInAmbientMode() && ("measured_at".equals(key) || "steps_at".equals(key))) draw(false);
+            if (key!=null && !HeartRateService.REVISION.equals(key) && !"status".equals(key)) return;
+            healthDirty=true;
+            if (isVisible() && !isInAmbientMode()) draw(false);
         }
         @Override public void onVisibilityChanged(boolean visible) {
             super.onVisibilityChanged(visible);
@@ -59,10 +72,11 @@ public final class RustClock extends WatchFaceService {
             if(surface==null || !surface.isValid())return;
             long now=System.currentTimeMillis();
             boolean dim=isInAmbientMode();
-            long stamp=dim?0:heart.getLong("steps_at",0);
-            int steps=stamp>0?heart.getInt("steps",-1):-1;
-            long measured=dim?0:heart.getLong("measured_at",0);
-            int pulse=measured>0?heart.getInt("bpm",0):0;
+            if(!dim && healthDirty)refreshHealth();
+            long stamp=dim?0:stepTime;
+            int steps=dim?-1:cachedSteps;
+            long measured=dim?0:measuredAt;
+            int pulse=dim?0:cachedBpm;
             int charge=dim?-1:battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             int localMinute=(int)Math.floorDiv(now+zone.getOffset(now),60000L);
             long next=update(surface,now,localMinute,measured,pulse,stamp,

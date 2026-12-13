@@ -2,7 +2,7 @@
 
 A Rust watch face and a small set of tools for Wear OS, built and tested on a Samsung Galaxy Watch8 (SM-L335F). The goal is a week between charges while keeping wrist wake, phone notifications, passive heart rate and manual GPS workouts. **Seven days remains a target.** There is no controlled battery-life comparison yet.
 
-Version 0.8 schedules frame updates in Rust. The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
+Version 0.9 filters passive health updates and schedules frame updates in Rust. The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
 
 ## How it works
 
@@ -76,6 +76,7 @@ adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
 | 0.6 | 193,202 bytes | 0 |
 | 0.7 | 197,298 bytes | 0 |
 | 0.8 | 148,146 bytes | 0 |
+| 0.9 | 152,242 bytes | 0 |
 
 R8 dependency shrinking and direct rendering landed together in 0.6. Android still manages display buffers. Removing one 480 × 480 RGBA bitmap eliminates 921,600 bytes of application pixel storage. APK size cannot predict battery life.
 
@@ -87,3 +88,17 @@ Licensed under the [MIT License](LICENSE).
 
 
 Version 0.8 also enables R8 optimization. On a 480 × 480 display, a change to only the step count or battery level requests a 480 × 14 region. Android may expand this to the full surface. Tests compare partial updates with full redraws and check all dates in a 400-year Gregorian cycle.
+
+## Passive health updates in 0.9
+
+AndroidX delivers passive samples. Rust filters the latest candidates for each batch. A mixed batch triggers at most one preference revision for the face. Repeated daily totals are skipped, while a newer pulse with the same BPM refreshes its age. With a valid saved pulse, registration skips [flushAsync](https://developer.android.com/reference/androidx/health/services/client/PassiveMonitoringClient). The reading can stay old until the next passive delivery.
+
+After setting up the build tools, run the isolated fixture on a watch. It feeds synthetic AndroidX points to the production callback in a separate package without sensor permissions. Check the latest log entry for PASS.
+
+```sh
+python3 renderer-probe/health-test/build.py
+adb -s SERIAL install renderer-probe/build/health-check.apk
+adb -s SERIAL shell am start -W -n dev.watch8.healthcheck/dev.watch8.surface.HealthCheck
+adb -s SERIAL logcat -d -s WristHealthTest | tail
+adb -s SERIAL uninstall dev.watch8.healthcheck
+```
