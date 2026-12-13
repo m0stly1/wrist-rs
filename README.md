@@ -79,3 +79,7 @@ adb -s SERIAL shell dumpsys wallpaper | grep mWallpaperComponent
 R8 dependency shrinking and direct rendering landed together in 0.6. Android still manages display buffers. Removing one 480 × 480 RGBA bitmap eliminates 921,600 bytes of application pixel storage. APK size cannot predict battery life.
 
 On the test watch, opening the meter in 0.7 increased step-counter subscriptions from one to two and barometer subscriptions from zero to one. Both returned to baseline when the watch went idle. Physical elevation accuracy and long-term power use remain unverified.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
