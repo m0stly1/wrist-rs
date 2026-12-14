@@ -121,3 +121,21 @@ adb -s SERIAL install -r -d renderer-probe/build/surface/rust-renderer-probe.apk
 The signed APK dropped from 152,242 to 45,746 bytes. DEX dropped from 279,356 to 43,512 bytes and from 264 classes to 25. The ARM library grew from 17,932 to 21,224 bytes. Battery life, CPU time and resident memory were not measured.
 
 For an isolated integration check, build with WATCH8_HEALTH=probe. The APK in build/probe uses dev.watch8.healthcheck, the same temporary package name as the synthetic test above. Remove the synthetic test before installing the probe. Unlike the synthetic test, the probe needs the same sensor, background and activity permissions as the face. Launch dev.watch8.healthcheck/dev.watch8.surface.Probe, check RustClockHealth logs for registration (11), flush (7) and delivery, then launch with --ez clear true to unregister (13) and uninstall the probe. The probe checks a synthetic mixed AndroidX event in memory and stores real readings only in its own private preferences.
+
+## Shared watch face (experimental 0.11)
+
+The wire build now produces 0.11. On the tested SM-L335F (API 37, user 0), install the wire build as above, then run:
+
+```sh
+sh renderer-probe/tools/watch-roles.sh SERIAL both
+```
+
+This changes both live wallpaper roles. It replaces the existing lock wallpaper. The helper uses a version-specific Android interface and checks the resulting assignments. The face renders time and date only when hidden, in preview, in ambient mode or when Android reports a locked device. Verify actual lock and unlock behavior before relying on it for privacy.
+
+To restore this project's earlier split configuration, run the following **before** installing an older build. This assumes the original lock face was Samsung InfoModular.
+
+```sh
+sh renderer-probe/tools/watch-roles.sh SERIAL split
+```
+
+One Rust engine handles both roles. Wear OS can still bind the Samsung watch face control service separately. Stopping that package can reset the selected face. No memory or energy saving has been established.

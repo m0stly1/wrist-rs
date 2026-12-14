@@ -1,7 +1,13 @@
 package dev.watch8.surface;
 
 import android.support.wearable.watchface.WatchFaceService;
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.os.PowerManager;
 import android.os.BatteryManager;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -19,6 +25,18 @@ public final class RustClock extends WatchFaceService {
         private java.util.TimeZone zone=java.util.TimeZone.getDefault();
         private SharedPreferences heart;
         private BatteryManager battery;
+        private KeyguardManager keyguard;
+        private PowerManager power;
+        private boolean redacted=true;
+        private final BroadcastReceiver privacy=new BroadcastReceiver(){
+            @Override public void onReceive(Context context,Intent intent){
+                if(Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) hideReadings();
+                else if(isVisible()) draw(false);
+            }
+        };
+        private void hideReadings(){
+            if(!redacted) draw(true,true);
+        }
         private long measuredAt, stepTime;
         private int cachedBpm, cachedSteps;
         private boolean healthDirty=true;
@@ -37,6 +55,12 @@ public final class RustClock extends WatchFaceService {
             super.onCreate(holder);
             holder.setFormat(android.graphics.PixelFormat.RGBA_8888);
             battery=(BatteryManager)getSystemService(BATTERY_SERVICE);
+            keyguard=getSystemService(KeyguardManager.class);
+            power=getSystemService(PowerManager.class);
+            IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            filter.addAction(Intent.ACTION_USER_PRESENT);
+            filter.addAction(Intent.ACTION_SCREEN_ON);
+            registerReceiver(privacy,filter);
             heart=getSharedPreferences(HeartRateService.STORE,0);
             heart.registerOnSharedPreferenceChangeListener(this);
             if (++engines==1) HeartRateService.register(RustClock.this);
@@ -52,7 +76,7 @@ public final class RustClock extends WatchFaceService {
                 java.util.TimeZone current=java.util.TimeZone.getDefault();
                 zone=current;
                 draw(false);
-            }
+            } else hideReadings();
         }
         @Override public void onTimeTick(){super.onTimeTick(); if(isVisible())draw(false);}
         @Override public void onAmbientModeChanged(boolean value){
@@ -67,11 +91,17 @@ public final class RustClock extends WatchFaceService {
             ready=false;prev=-1;super.onSurfaceDestroyed(holder);
         }
         private void draw(boolean force){
+            boolean hide=!isVisible() || isInAmbientMode() || isPreview()
+                || power==null || !power.isInteractive() || keyguard==null
+                || keyguard.isKeyguardLocked() || keyguard.isDeviceLocked();
+            draw(force,hide);
+        }
+        private void draw(boolean force,boolean dim){
             if(!ready || heart==null) return;
             Surface surface=getSurfaceHolder().getSurface();
             if(surface==null || !surface.isValid())return;
             long now=System.currentTimeMillis();
-            boolean dim=isInAmbientMode();
+            force |= redacted!=dim;
             if(!dim && healthDirty)refreshHealth();
             long stamp=dim?0:stepTime;
             int steps=dim?-1:cachedSteps;
@@ -87,12 +117,17 @@ public final class RustClock extends WatchFaceService {
                 return;
             }
             if(prev<0)android.util.Log.i("RustSurface","native frame posted");
+            if(redacted!=dim) android.util.Log.d("RustSurface","private frame="+dim);
+            redacted=dim;
             prev=next;
             previousSteps=steps;
         }
         @Override public void onDestroy(){
             ready=false;
-            if(heart!=null)heart.unregisterOnSharedPreferenceChangeListener(this);
+            if(heart!=null){
+                unregisterReceiver(privacy);
+                heart.unregisterOnSharedPreferenceChangeListener(this);
+            }
             if(--engines==0) {
                 try { HeartRateService.clear(RustClock.this); }
                 catch(RuntimeException ignored){}

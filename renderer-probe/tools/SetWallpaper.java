@@ -16,8 +16,28 @@ public class SetWallpaper {
         }
         ComponentName component = ComponentName.unflattenFromString(args[0]);
         if (component == null) throw new IllegalArgumentException("Expected PACKAGE/CLASS");
-        Method setter = service.getClass().getMethod("setWallpaperComponent", ComponentName.class);
-        setter.invoke(service, component);
+        if (args.length == 1) {
+            service.getClass().getMethod("setWallpaperComponent", ComponentName.class)
+                .invoke(service, component);
+        } else {
+            if (args.length != 2) throw new IllegalArgumentException("Expected component and role");
+            int which;
+            switch (args[1]) {
+                case "system": which = android.app.WallpaperManager.FLAG_SYSTEM; break;
+                case "lock": which = android.app.WallpaperManager.FLAG_LOCK; break;
+                case "both": which = android.app.WallpaperManager.FLAG_SYSTEM
+                        | android.app.WallpaperManager.FLAG_LOCK; break;
+                default: throw new IllegalArgumentException("Expected system, lock or both");
+            }
+            Class<?> type = Class.forName("android.app.wallpaper.WallpaperDescription");
+            Class<?> builder = Class.forName(type.getName() + "$Builder");
+            Object spec = builder.getConstructor().newInstance();
+            builder.getMethod("setComponent", ComponentName.class).invoke(spec, component);
+            Object description = builder.getMethod("build").invoke(spec);
+            service.getClass().getMethod("setWallpaperComponentChecked", type,
+                String.class, int.class, int.class)
+                .invoke(service, description, "com.android.shell", which, 0);
+        }
         System.out.println("Requested wallpaper component: " + component);
     }
 }

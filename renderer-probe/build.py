@@ -77,7 +77,7 @@ if wire:
         manifest = build / "AndroidManifest.xml"
         manifest.write_text((src / "AndroidManifest.xml").read_text().replace(
             'android:versionCode="9" android:versionName="0.9"',
-            'android:versionCode="10" android:versionName="0.10"'))
+            'android:versionCode="11" android:versionName="0.11"'))
 run(java, "-jar", tools / "ecj.jar", "-source", "8", "-target", "8", "-proc:none",
     "-classpath", classpath, "-d", classes, *sources)
 with zipfile.ZipFile(build / "classes.jar", "w") as z:
