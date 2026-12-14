@@ -1,11 +1,11 @@
-#![cfg_attr(not(test), no_std)]
+#![cfg_attr(not(any(test, export_wff)), no_std)]
 
-#[cfg(not(test))]
+#[cfg(not(any(test, export_wff)))]
 use core::ffi::c_void;
-#[cfg(not(test))]
+#[cfg(not(any(test, export_wff)))]
 use core::panic::PanicInfo;
 
-#[cfg(not(test))]
+#[cfg(not(any(test, export_wff)))]
 #[panic_handler]
 fn panic(_: &PanicInfo) -> ! {
     // Fail fast on ARM instead of spinning indefinitely inside the wallpaper engine.
@@ -402,7 +402,7 @@ fn details(
 #[cfg(any(direct_surface, test))]
 include!("window.rs");
 
-#[cfg(all(not(test), not(direct_surface)))]
+#[cfg(not(any(test, direct_surface, export_wff)))]
 #[repr(C)]
 #[derive(Default)]
 struct BitmapInfo {
@@ -413,7 +413,7 @@ struct BitmapInfo {
     flags: u32,
 }
 
-#[cfg(all(not(test), not(direct_surface)))]
+#[cfg(not(any(test, direct_surface, export_wff)))]
 #[link(name = "jnigraphics")]
 extern "C" {
     fn AndroidBitmap_getInfo(env: *mut c_void, bitmap: *mut c_void, info: *mut BitmapInfo) -> i32;
@@ -421,7 +421,7 @@ extern "C" {
     fn AndroidBitmap_unlockPixels(env: *mut c_void, bitmap: *mut c_void) -> i32;
 }
 
-#[cfg(all(not(test), not(direct_surface)))]
+#[cfg(not(any(test, direct_surface, export_wff)))]
 #[no_mangle]
 pub unsafe extern "system" fn Java_dev_watch8_rustprobe_RustClock_render(
     env: *mut c_void,
@@ -604,3 +604,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(export_wff)]
+include!("../wff/export.rs");

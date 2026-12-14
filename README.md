@@ -2,6 +2,8 @@
 
 A Rust watch face and a small set of tools for Wear OS, built and tested on a Samsung Galaxy Watch8 (SM-L335F). The goal is a week between charges while keeping wrist wake, phone notifications, passive heart rate and manual GPS workouts. **Seven days remains a target.** There is no controlled battery-life comparison yet.
 
+**Wrist RS 0.12** is a separate [Watch Face Format](https://developer.android.com/training/wearables/wff/) package. The Rust renderer generates the time glyphs during the build. Wear OS renders the face on the watch. The system step and heart rate providers supply the two editable complications. The older native app remains available for the meter and renderer experiments.
+
 Version 0.9 filters passive health updates and schedules frame updates in Rust. The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
 
 ## How it works
@@ -47,6 +49,21 @@ adb -s SERIAL shell am start -n dev.watch8.surface/.Menu
 ```
 
 Grant physical activity and sensor permissions in the watch's app settings if you want steps and heart rate. Passive heart rate also needs background access. A reading can take time to arrive.
+
+### Register Wrist RS 0.12 with Wear OS
+
+After the default build has created the local signer, run the following. The WFF APK installs independently of the native APK. You can also choose Wrist RS from the watch face picker. Note your previous favorite before switching.
+
+```sh
+python3 renderer-probe/wff/build.py
+adb -s SERIAL install -r renderer-probe/build/wff/wrist.apk
+sh renderer-probe/wff/select.sh SERIAL select
+sh renderer-probe/wff/select.sh SERIAL status
+```
+
+The [Rust exporter](renderer-probe/wff/export.rs) checks the reassembled time strip against all 1,440 frames of the 24-hour clock. The package contains no DEX or native library. It has a separate ID, `dev.watch8.wrist`. Updating the package preserved the favorite on SM-L335F. Provider availability, formatting and lock-screen visibility depend on the watch. The face hides both complications in ambient mode. It displays the provider's pulse text without the native client's age label. Use the picker to switch back to your previous face before uninstalling Wrist RS.
+
+The legacy service was discoverable by Android but Wear Services blocked its registration on the tested watch. Directly setting the wallpaper temporarily displayed Rust while Wear OS retained the old favorite. Wear Services later restored the old favorite. The following legacy instructions are for renderer experiments only.
 
 ### Experimental watch face selection
 

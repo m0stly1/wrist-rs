@@ -1,0 +1,54 @@
+<WatchFace width="480" height="480">
+    <BitmapFonts>
+        <BitmapFont name="RustDigits">
+            <!-- DIGITS -->
+            <Character name=":" resource="colon" width="25" height="140"/>
+        </BitmapFont>
+    </BitmapFonts>
+    <Scene backgroundColor="#ff000000">
+        <PartText x="0" y="146" width="480" height="154">
+            <Text align="CENTER">
+                <BitmapFont family="RustDigits" size="140">
+                    <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/><Parameter expression="[MINUTE_Z]"/></Template>
+                </BitmapFont>
+            </Text>
+        </PartText>
+        <PartText x="25" y="92" width="430" height="37">
+            <Text align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="26" color="#ffa4adb5">
+                    <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY]"/><Parameter expression="[MONTH_S]"/></Template>
+                </Font>
+            </Text>
+        </PartText>
+        <PartText x="120" y="51" width="80" height="35">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Text align="CENTER"><Font size="21" color="#ff50e6a8">
+                <Template>%s%%<Parameter expression="[BATTERY_PERCENT]"/></Template>
+            </Font></Text>
+        </PartText>
+        <ComplicationSlot slotId="1" x="202" y="51" width="160" height="35" supportedTypes="SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+            <BoundingBox x="0" y="0" width="160" height="35"/>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="160" height="35">
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Text align="CENTER"><Font size="21" color="#ff50e6a8">
+                        <Template>%s STEG<Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                    </Font></Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="2" x="100" y="328" width="280" height="56" supportedTypes="SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT"/>
+            <BoundingBox x="0" y="0" width="280" height="56"/>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="280" height="56">
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Text align="CENTER"><Font size="35" color="#ff50e6a8">
+                        <Template>PULS %s<Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                    </Font></Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>
