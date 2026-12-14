@@ -14,3 +14,7 @@ opt-level = 2
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(direct_surface)', 'cfg(health_wire)', 'cfg(export_wff)'] }
+
+[[bin]]
+name = "wrist-stats"
+path = "system-services/main.rs"

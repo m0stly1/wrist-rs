@@ -36,3 +36,12 @@
 *.png
 *.log
 .DS_Store
+
+!/system-services/
+/system-services/*
+!/system-services/*.rs
+!/system-services/README.md
+!/system-services/TimerBench.java
+!/system-services/compare.py
+!/system-services/WatchBench.java
+!/system-services/watch_bench.py
