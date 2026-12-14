@@ -19,6 +19,7 @@ public final class RustClock extends WatchFaceService {
         long measured, int pulse, long stamp, int stampOffset, int steps, int battery,
         boolean ambient, long previous, int previousSteps);
     private static int engines;
+    static boolean running(){return engines>0;}
     @Override public Engine onCreateEngine() { return new ClockEngine(); }
     private final class ClockEngine extends WatchFaceService.Engine
             implements SharedPreferences.OnSharedPreferenceChangeListener {

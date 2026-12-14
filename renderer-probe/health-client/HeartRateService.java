@@ -33,7 +33,9 @@ public final class HeartRateService extends Service {
         }
         start(context,REGISTER);
     }
-    static void clear(Context context) {start(context,CLEAR);}
+    static void clear(Context context) {
+        if(!PulseCard.active(context) && !RustClock.running())start(context,CLEAR);
+    }
     private static void start(Context context,int op) {
         if(active!=null)active.close();
         active=new Connection(context.getApplicationContext(),op);
@@ -52,7 +54,7 @@ public final class HeartRateService extends Service {
             this.op=op;
             probe=PROBE.equals(app.getPackageName());
             store=app.getSharedPreferences(STORE,0);
-            steps=app.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")==0;
+            steps=!PulseCard.active(app) && app.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")==0;
         }
         void bind(){
             try {
@@ -153,14 +155,17 @@ public final class HeartRateService extends Service {
     };
     @Override public IBinder onBind(Intent intent){return listener;}
     private void receive(byte[] payload){
+        MAIN.post(()->PulseCard.checkFace(getApplicationContext()));
         long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime();
         long[] values=new long[4];
         if(!parse(payload,elapsed,values)){Log.w(TAG,"wire invalid event");return;}
         SharedPreferences store=getSharedPreferences(STORE,0);
-        if(values[0]<0){store.edit().putString("status","permission").apply();return;}
+        if(values[0]<0){store.edit().putString("status","permission").apply();PulseCard.changed(this);return;}
         long boot=now-elapsed;
+        long previous=store.getLong("measured_at",0);
         HealthStore.save(store,now,values[0]==0?0:boot+values[0],(int)values[1],
             values[2]==0?0:boot+values[2],(int)values[3]);
+        if(previous!=store.getLong("measured_at",0))PulseCard.changed(this);
         if(PROBE.equals(getPackageName()))Log.i(TAG,"wire delivered pulse="+(values[0]>0)+" steps="+(values[2]>0));
     }
 }

@@ -2,6 +2,8 @@
 
 A Rust watch face and a small set of tools for Wear OS, built and tested on a Samsung Galaxy Watch8 (SM-L335F). The goal is a week between charges while keeping wrist wake, phone notifications, passive heart rate and manual GPS workouts. **Seven days remains a target.** There is no controlled battery-life comparison yet.
 
+**Wrist RS Puls 0.13** runs Rust on the watch for an event-driven pulse image. The time and steps use the Wear OS runtime. See [the hybrid build](#hybrid-build-013).
+
 **Wrist RS 0.12** is a separate [Watch Face Format](https://developer.android.com/training/wearables/wff/) package. The Rust renderer generates the time glyphs during the build. Wear OS renders the face on the watch. The system step and heart rate providers supply the two editable complications. The older native app remains available for the meter and renderer experiments.
 
 Version 0.9 filters passive health updates and schedules frame updates in Rust. The watch face shows time, date, battery level, daily steps, and the most recent heart rate with its age. Open **Rust Watch → Steg + höjd** for a step counter and a relative altimeter. The interface is currently in Swedish. **Nollställ** resets both references for the current session.
@@ -65,6 +67,26 @@ The [Rust exporter](renderer-probe/wff/export.rs) checks the reassembled time st
 
 The legacy service was discoverable by Android but Wear Services blocked its registration on the tested watch. Directly setting the wallpaper temporarily displayed Rust while Wear OS retained the old favorite. Wear Services later restored the old favorite. The following legacy instructions are for renderer experiments only.
 
+### Hybrid build 0.13
+
+Build the default app first for its signing key, then install the provider before the WFF package. The wire build updates the existing dev.watch8.surface app. The second APK is a new watch face called Wrist RS Puls. Keep 0.12 installed for rollback.
+
+```sh
+WATCH8_HEALTH=wire python3 renderer-probe/build.py
+WRIST_PULSE=1 python3 renderer-probe/wff/build.py
+adb -s SERIAL install -r renderer-probe/build/wire/rust-renderer-probe.apk
+adb -s SERIAL install -r renderer-probe/build/hybrid/wrist.apk
+sh renderer-probe/wff/select.sh SERIAL hybrid
+```
+
+The provider needs the same foreground and background sensor permissions as the native app. The default 0.13 pulse slot uses the native provider when available, with system heart rate text as a fallback. The other slot uses system steps. The face remains registered through Wear Services.
+
+The [Rust renderer](renderer-probe/native/pulse_card.rs) draws a 224 × 72 RGBA image with the BPM and local measurement time. The Wear OS runtime caches the image. No minute timer or periodic complication refresh is scheduled. New passive samples request a refresh. Readings older than six hours are excluded and the sample time can be checked directly on the face. The provider suppresses readings requested while locked. Previously delivered images depend on the watch's lock-screen privacy settings. Check the actual locked display before relying on it.
+
+On the test watch, selecting a different face did not reliably deliver the provider deactivation callback. The provider also checks the system wallpaper ID on a change broadcast and on passive delivery after process eviction. A change drops the old subscription and requests a fresh update for any still-active slot. Check logs with `adb -s SERIAL logcat -s WristPulse RustClockHealth`. The client uses an internal API that can change after updates.
+
+To return to 0.12, choose Wrist RS or run `sh renderer-probe/wff/select.sh SERIAL select`. Restoring the previous APK separately requires a matching signing key. Never use the legacy role helper to activate the hybrid. Replacing both wallpaper roles with the native surface while Wear Services still expects WFF triggered ten retries on SM-L335F.
+
 ### Experimental watch face selection
 
 The face uses a deprecated Wear OS service and a device-specific ADB helper. Support in the standard picker and persistence across reboots are unverified. Only try this if you can restore a working face. The menu works independently.
@@ -121,7 +143,7 @@ adb -s SERIAL logcat -d -s WristHealthTest | tail
 adb -s SERIAL uninstall dev.watch8.healthcheck
 ```
 
-## Experimental 0.10 passive client
+## Experimental 0.10 passive client (historical)
 
 The default build remains the AndroidX 0.9 fallback. Build it first to create the local signing key. Keep the key and both APKs for rollback.
 
@@ -141,7 +163,7 @@ For an isolated integration check, build with WATCH8_HEALTH=probe. The APK in bu
 
 ## Shared watch face (experimental 0.11)
 
-The wire build now produces 0.11. On the tested SM-L335F (API 37, user 0), install the wire build as above, then run:
+The wire build at commit ffce14a produces 0.11. On the tested SM-L335F (API 37, user 0), install the wire build as above, then run:
 
 ```sh
 sh renderer-probe/tools/watch-roles.sh SERIAL both

@@ -8,7 +8,8 @@ import zlib
 
 here = Path(__file__).resolve().parent
 root = here.parent
-build = root / "build/wff"
+hybrid = os.environ.get("WRIST_PULSE") == "1"
+build = root / ("build/hybrid" if hybrid else "build/wff")
 tools = Path(os.environ.get("WATCH8_BUILD_TOOLS", root / "build/tools")).resolve()
 base = root / "build/surface"
 res = build / "res"
@@ -53,10 +54,19 @@ def main():
     (res / "xml/watch_face_info.xml").write_text(
         '<WatchFaceInfo><Preview value="@drawable/preview"/></WatchFaceInfo>')
     template = (here / "watchface.xml").read_text()
+    manifest = here / "AndroidManifest.xml"
+    if hybrid:
+        content = manifest.read_text().replace("dev.watch8.wrist", "dev.watch8.hybrid")
+        content = content.replace("Wrist RS", "Wrist RS Puls").replace('versionCode="12"', 'versionCode="13"')
+        manifest = build / "AndroidManifest.xml"
+        manifest.write_text(content.replace('versionName="0.12"', 'versionName="0.13"'))
+        start = template.index('<ComplicationSlot slotId="2"')
+        end = template.index('</ComplicationSlot>', start) + len('</ComplicationSlot>')
+        template = template[:start] + (here / "pulse.xml").read_text() + template[end:]
     (res / "raw/watchface.xml").write_text(template.replace("<!-- DIGITS -->", "\n".join(digits)))
     run(tools / "aapt2", "compile", "--dir", res, "-o", "resources.zip")
     run(tools / "aapt2", "link", "-o", "unsigned.apk", "-I", tools / "android35.jar",
-        "--manifest", here / "AndroidManifest.xml", "resources.zip")
+        "--manifest", manifest, "resources.zip")
     java = Path((tools / "jre-home.txt").read_text().strip()) / "bin/java"
     classpath = os.pathsep.join(map(str, (base / "signer", tools / "apksig.jar")))
     run(java, "-cp", classpath, "SignApk", base / "test-key.der", base / "test-cert.der",

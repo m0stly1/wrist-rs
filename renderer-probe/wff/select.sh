@@ -8,21 +8,25 @@ current() {
 }
 case ${2:-status} in
     status) current; exit 0 ;;
-    select) ;;
-    *) echo 'Expected status or select' >&2; exit 2 ;;
+    select) face=dev.watch8.wrist ;;
+    hybrid) face=dev.watch8.hybrid
+        adb shell dumpsys package dev.watch8.surface | grep -q 'dev.watch8.surface/.PulseCard' || {
+            echo 'Install the native pulse provider first.' >&2; exit 1;
+        } ;;
+    *) echo 'Expected status, select or hybrid' >&2; exit 2 ;;
 esac
-adb shell pm path dev.watch8.wrist | grep '^package:'
+adb shell pm path "$face" | grep '^package:'
 before=$(current)
 printf '%s\n' "$before"
 case $before in
-    *'Current watch face id=[dev.watch8.wrist]'*) exit 0 ;;
+    *"Current watch face id=[$face]"*) exit 0 ;;
     *'Current watch face id=['*) ;;
     *) echo 'Unable to identify previous face' >&2; exit 1 ;;
 esac
-adb shell am broadcast -a "$action" --es operation set-watchface --es watchFaceId dev.watch8.wrist
+adb shell am broadcast -a "$action" --es operation set-watchface --es watchFaceId "$face"
 for delay in 1 2 4; do
     sleep "$delay"
-    if current | grep -F 'Current watch face id=[dev.watch8.wrist]'; then exit 0; fi
+    if current | grep -F "Current watch face id=[$face]"; then exit 0; fi
 done
 echo 'Selection unconfirmed. Check the watch face picker.' >&2
 exit 1

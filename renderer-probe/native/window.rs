@@ -470,3 +470,6 @@ include!("health.rs");
 
 #[cfg(any(test, health_wire))]
 mod wire;
+
+#[cfg(any(test, health_wire))]
+mod pulse_card;
