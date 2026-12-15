@@ -120,3 +120,51 @@ outside this model.
 The command compares every individual simulated unbind and client death
 against a fresh count over ungrouped records. These simulations do not
 measure real call rates, memory savings or energy use.
+
+## Runtime and system threads
+
+```sh
+system-services/capture-runtime.sh "$ANDROID_SERIAL" 30 diagnostics/runtime-example
+target/release/wrist-stats cpu diagnostics/runtime-example/sched-a diagnostics/runtime-example/sched-b
+target/release/wrist-stats gc diagnostics/runtime-example/gc.log
+target/release/wrist-stats looper diagnostics/runtime-example/loops
+```
+
+Use a new private directory for each capture. The script runs a single ADB
+shell and reads system_server thread names and schedstat counters around a
+sleep. It then reads existing ART and LooperStats logs. It changes no settings
+and does not request a heap dump. The measured uptime interval may exceed
+the requested sleep. Thread reads are sequential, not atomic. CPU is the
+first schedstat field, in nanoseconds. Compare samples from the same boot.
+
+The GC report uses the retained threadtime log, which may extend beyond the
+CPU interval and may omit collections. PID and TID zero denote the combined
+row. Sizes are approximate, converted from ART's rounded text. Elapsed GC
+time includes concurrent work. Pause totals add individual pause phases.
+Neither is collector CPU time. LooperStats includes android.display,
+android.anim and android.anim.lf and reports sampled CPU only.
+
+## BatteryStats partial wake-lock reconciliation
+
+Capture two snapshots on the same watch in the same battery statistics epoch.
+Do not reset the counters. Keep the files private as they contain app tags.
+
+```sh
+adb shell dumpsys batterystats -c > before.txt
+# After the interval of interest
+adb shell dumpsys batterystats -c > after.txt
+target/release/wrist-stats awl before.txt after.txt
+```
+
+This command accepts the Galaxy Watch8 checkin v9 layout with lifetime
+rows (l). For a UID, awl_ms is Android's aggregate partial duration delta.
+The tag rows give unpooled actual duration and count deltas from wl. The
+summary shows their sum and its difference from awl. Overlapping tags can
+make the sum larger than the UID union. A cross-UID sum can also double
+count time. New counters start at zero. Missing or decreasing counters
+cause an error. Some resets cannot be detected from two snapshots alone.
+
+Use partial separately for Samsung REL records. They can report zero duration
+even for events timed by BatteryStats. Do not mix the two sources or use
+a multiplier to compensate. The awl command reads platform counters and
+does not independently reproduce Android's timing from release events.

@@ -45,3 +45,4 @@
 !/system-services/compare.py
 !/system-services/WatchBench.java
 !/system-services/watch_bench.py
+!/system-services/capture-runtime.sh

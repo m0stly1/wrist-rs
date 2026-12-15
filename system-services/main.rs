@@ -1,9 +1,11 @@
 // Offline adapter for Samsung Battery History format 2 and Android LooperStats.
+mod awl;
 pub mod batch;
 pub mod bindings;
 mod counters;
 mod partial;
 pub mod power;
+mod runtime;
 mod timing;
 use counters::Counter;
 use std::{
@@ -191,7 +193,14 @@ impl Looper {
         else {
             return Ok(());
         };
-        if !matches!(thread, "PowerManagerService" | "batterystats-handler") {
+        if !matches!(
+            thread,
+            "PowerManagerService"
+                | "batterystats-handler"
+                | "android.display"
+                | "android.anim"
+                | "android.anim.lf"
+        ) {
             return Ok(());
         }
         let mut number = |skip| {
@@ -222,10 +231,22 @@ impl Looper {
 }
 fn main() -> io::Result<()> {
     let args: Vec<_> = env::args().collect();
+    if args.len() == 4 && args[1] == "awl" {
+        return awl::run(
+            BufReader::new(File::open(&args[2])?),
+            BufReader::new(File::open(&args[3])?),
+        );
+    }
+    if args.len() == 4 && args[1] == "cpu" {
+        return runtime::cpu(
+            BufReader::new(File::open(&args[2])?),
+            BufReader::new(File::open(&args[3])?),
+        );
+    }
     if args.len() != 3
         || !matches!(
             args[1].as_str(),
-            "bindings"
+            "gc" | "bindings"
                 | "batch"
                 | "partial"
                 | "power"
@@ -237,10 +258,13 @@ fn main() -> io::Result<()> {
         )
     {
         return Err(invalid(
-            "usage: wrist-stats bindings|batch|partial|power|history|looper|timers|trace|bench FILE",
+            "usage: wrist-stats awl|cpu BEFORE AFTER or wrist-stats gc|bindings|batch|partial|power|history|looper|timers|trace|bench FILE",
         ));
     }
     let mut input = BufReader::new(File::open(&args[2])?);
+    if args[1] == "gc" {
+        return runtime::gc(input);
+    }
     if args[1] == "bindings" {
         return bindings::run(input);
     }
