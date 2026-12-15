@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="305" viewBox="0 0 920 305" role="img">
+<title>AndroidX 0.9 and Rust plus Binder 0.10 compared within each row</title>
+<rect width="920" height="305" fill="#101921" rx="18"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="26" y="24" width="15" height="15" fill="#b3c4d2" rx="3"/>
+<text x="51" y="39" font-size="18" fill="#b3c4d2" font-weight="700" text-anchor="start">0.9   AndroidX</text>
+<rect x="232" y="24" width="15" height="15" fill="#56e6b5" rx="3"/>
+<text x="257" y="39" font-size="18" fill="#56e6b5" font-weight="700" text-anchor="start">0.10   Rust + Binder</text>
+<text x="889" y="39" font-size="16" fill="#b3c4d2" font-weight="400" text-anchor="end">Each row uses its own scale</text>
+<text x="26" y="94" font-size="18" fill="#f3f7fa" font-weight="700" text-anchor="start">APK bytes</text>
+<rect x="172" y="74" width="479.0" height="11" fill="#b3c4d2" rx="5"/>
+<text x="746" y="85" font-size="17" fill="#b3c4d2" font-weight="400" text-anchor="end">152,242</text>
+<rect x="172" y="95" width="143.93" height="11" fill="#56e6b5" rx="5"/>
+<text x="746" y="106" font-size="17" fill="#56e6b5" font-weight="400" text-anchor="end">45,746</text>
+<text x="889" y="97" font-size="21" fill="#56e6b5" font-weight="700" text-anchor="end">−70.0%</text>
+<text x="26" y="152" font-size="18" fill="#f3f7fa" font-weight="700" text-anchor="start">DEX bytes</text>
+<rect x="172" y="132" width="479.0" height="11" fill="#b3c4d2" rx="5"/>
+<text x="746" y="143" font-size="17" fill="#b3c4d2" font-weight="400" text-anchor="end">279,356</text>
+<rect x="172" y="153" width="74.61" height="11" fill="#56e6b5" rx="5"/>
+<text x="746" y="164" font-size="17" fill="#56e6b5" font-weight="400" text-anchor="end">43,512</text>
+<text x="889" y="155" font-size="21" fill="#56e6b5" font-weight="700" text-anchor="end">−84.4%</text>
+<text x="26" y="210" font-size="18" fill="#f3f7fa" font-weight="700" text-anchor="start">DEX classes</text>
+<rect x="172" y="190" width="479.0" height="11" fill="#b3c4d2" rx="5"/>
+<text x="746" y="201" font-size="17" fill="#b3c4d2" font-weight="400" text-anchor="end">264</text>
+<rect x="172" y="211" width="45.36" height="11" fill="#56e6b5" rx="5"/>
+<text x="746" y="222" font-size="17" fill="#56e6b5" font-weight="400" text-anchor="end">25</text>
+<text x="889" y="213" font-size="21" fill="#56e6b5" font-weight="700" text-anchor="end">−90.5%</text>
+<text x="26" y="268" font-size="18" fill="#f3f7fa" font-weight="700" text-anchor="start">ARM bytes</text>
+<rect x="172" y="248" width="404.7" height="11" fill="#b3c4d2" rx="5"/>
+<text x="746" y="259" font-size="17" fill="#b3c4d2" font-weight="400" text-anchor="end">17,932</text>
+<rect x="172" y="269" width="479.0" height="11" fill="#56e6b5" rx="5"/>
+<text x="746" y="280" font-size="17" fill="#56e6b5" font-weight="400" text-anchor="end">21,224</text>
+<text x="889" y="271" font-size="21" fill="#ffbf83" font-weight="700" text-anchor="end">+18.4%</text>
+</g>
+</svg>

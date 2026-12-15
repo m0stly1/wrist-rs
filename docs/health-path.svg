@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="294" viewBox="0 0 920 294" role="img">
+<title>One passive subscription, two independent updates</title>
+<rect width="920" height="294" fill="#101921" rx="18"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="26" y="38" font-size="15" fill="#b3c4d2" font-weight="700" text-anchor="start">01   WEAR OS</text>
+<text x="305" y="38" font-size="15" fill="#b3c4d2" font-weight="700" text-anchor="start">02   COMPANION APP</text>
+<text x="700" y="38" font-size="15" fill="#b3c4d2" font-weight="700" text-anchor="start">03   WATCH FACE</text>
+<rect x="26" y="111" width="205" height="98" fill="#21313e" rx="12"/>
+<text x="128" y="152" font-size="21" fill="#f3f7fa" font-weight="700" text-anchor="middle">Health Services</text>
+<text x="128" y="181" font-size="17" fill="#b3c4d2" font-weight="400" text-anchor="middle">Passive samples</text>
+<rect x="305" y="111" width="166" height="98" fill="#183d37" rx="12"/>
+<text x="388" y="151" font-size="21" fill="#56e6b5" font-weight="700" text-anchor="middle">Rust filter</text>
+<text x="388" y="180" font-size="17" fill="#f3f7fa" font-weight="400" text-anchor="middle">Time + value</text>
+<path d="M471 160 H501 V96 H678" stroke="#56e6b5" stroke-width="2.5" fill="none"/><path d="M675 90 l11 6 -11 6Z" fill="#56e6b5"/>
+<text x="586" y="83" font-size="18" fill="#56e6b5" font-weight="700" text-anchor="middle">Step text</text>
+<path d="M471 160 H501 V224 H678" stroke="#8ac4ff" stroke-width="2.5" fill="none"/><path d="M675 218 l11 6 -11 6Z" fill="#8ac4ff"/>
+<text x="586" y="211" font-size="18" fill="#8ac4ff" font-weight="700" text-anchor="middle">Pulse image</text>
+<path d="M231 160 H294" stroke="#b3c4d2" stroke-width="2.5"/><path d="M290 154 l11 6 -11 6Z" fill="#b3c4d2"/><circle cx="788" cy="160" r="104" fill="#05090d" stroke="#384c5d" stroke-width="5"/>
+<text x="788" y="108" font-size="17" fill="#56e6b5" font-weight="700" text-anchor="middle">3 248 STEG</text>
+<text x="788" y="176" font-size="55" fill="#56e6b5" font-weight="700" text-anchor="middle">10:42</text>
+<text x="788" y="211" font-size="18" fill="#8ac4ff" font-weight="700" text-anchor="middle">PULS  68</text>
+<text x="788" y="232" font-size="14" fill="#b3c4d2" font-weight="400" text-anchor="middle">KL 10:37</text>
+<text x="26" y="268" font-size="16" fill="#b3c4d2" font-weight="400" text-anchor="start">One subscription</text>
+<text x="305" y="268" font-size="16" fill="#b3c4d2" font-weight="400" text-anchor="start">Only changed fields refresh</text>
+<text x="788" y="286" font-size="14" fill="#b3c4d2" font-weight="400" text-anchor="middle">Example display</text>
+</g>
+</svg>

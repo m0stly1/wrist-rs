@@ -2,6 +2,12 @@
 /*
 !/.gitignore
 !/README.md
+!/HISTORY.md
+!/BUILD.md
+!/docs/
+/docs/*
+!/docs/health-path.svg
+!/docs/client-size.svg
 !/LICENSE
 !/Cargo.toml
 !/Cargo.lock
