@@ -54,7 +54,7 @@ public final class HeartRateService extends Service {
             this.op=op;
             probe=PROBE.equals(app.getPackageName());
             store=app.getSharedPreferences(STORE,0);
-            steps=!PulseCard.active(app) && app.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")==0;
+            steps=(PulseCard.wantsSteps(app) || !PulseCard.active(app)) && app.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")==0;
         }
         void bind(){
             try {
@@ -131,7 +131,9 @@ public final class HeartRateService extends Service {
             Log.i(TAG,"wire accepted op="+op+" steps="+steps);
             if(op==REGISTER){
                 store.edit().putString("status","registered").apply();
-                if(needsInitialData(System.currentTimeMillis(),store.getLong("measured_at",0),store.getInt("bpm",0))){
+                long now=System.currentTimeMillis();
+                if(needsInitialData(now,store.getLong("measured_at",0),store.getInt("bpm",0))
+                        || (steps && StepCard.cached(store,now)<0)){
                     op=FLUSH;send();return;
                 }
             }
@@ -160,12 +162,11 @@ public final class HeartRateService extends Service {
         long[] values=new long[4];
         if(!parse(payload,elapsed,values)){Log.w(TAG,"wire invalid event");return;}
         SharedPreferences store=getSharedPreferences(STORE,0);
-        if(values[0]<0){store.edit().putString("status","permission").apply();PulseCard.changed(this);return;}
+        if(values[0]<0){store.edit().putString("status","permission").apply();PulseCard.changed(this,3);return;}
         long boot=now-elapsed;
-        long previous=store.getLong("measured_at",0);
-        HealthStore.save(store,now,values[0]==0?0:boot+values[0],(int)values[1],
+        int changed=HealthStore.save(store,now,values[0]==0?0:boot+values[0],(int)values[1],
             values[2]==0?0:boot+values[2],(int)values[3]);
-        if(previous!=store.getLong("measured_at",0))PulseCard.changed(this);
+        PulseCard.changed(this,changed);
         if(PROBE.equals(getPackageName()))Log.i(TAG,"wire delivered pulse="+(values[0]>0)+" steps="+(values[2]>0));
     }
 }

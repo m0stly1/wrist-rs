@@ -69,7 +69,7 @@ manifest = src / "AndroidManifest.xml"
 if wire:
     client = root / "health-client"
     sources = [p for p in sources if p.name != "HeartRateService.java"]
-    sources.extend([client / "HeartRateService.java", client / "PulseCard.java"])
+    sources.extend([client / "HeartRateService.java", client / "PulseCard.java", client / "StepCard.java"])
     if variant == "probe":
         sources.append(client / "Probe.java")
         manifest = client / "AndroidManifest.xml"
@@ -77,7 +77,8 @@ if wire:
         manifest = build / "AndroidManifest.xml"
         manifest.write_text((src / "AndroidManifest.xml").read_text().replace(
             'android:versionCode="9" android:versionName="0.9"',
-            'android:versionCode="13" android:versionName="0.13"').replace(
+            'android:versionCode="14" android:versionName="0.14"').replace(
+            '<queries>', '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <queries>').replace(
             '</application>', (client / "provider.xml").read_text() + '</application>'))
 run(java, "-jar", tools / "ecj.jar", "-source", "8", "-target", "8", "-proc:none",
     "-classpath", classpath, "-d", classes, *sources)

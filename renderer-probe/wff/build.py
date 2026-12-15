@@ -8,8 +8,9 @@ import zlib
 
 here = Path(__file__).resolve().parent
 root = here.parent
-hybrid = os.environ.get("WRIST_PULSE") == "1"
-build = root / ("build/hybrid" if hybrid else "build/wff")
+steps = os.environ.get("WRIST_STEPS") == "1"
+hybrid = steps or os.environ.get("WRIST_PULSE") == "1"
+build = root / ("build/daily" if steps else "build/hybrid" if hybrid else "build/wff")
 tools = Path(os.environ.get("WATCH8_BUILD_TOOLS", root / "build/tools")).resolve()
 base = root / "build/surface"
 res = build / "res"
@@ -59,7 +60,14 @@ def main():
         content = manifest.read_text().replace("dev.watch8.wrist", "dev.watch8.hybrid")
         content = content.replace("Wrist RS", "Wrist RS Puls").replace('versionCode="12"', 'versionCode="13"')
         manifest = build / "AndroidManifest.xml"
-        manifest.write_text(content.replace('versionName="0.12"', 'versionName="0.13"'))
+        content = content.replace('versionName="0.12"', 'versionName="0.13"')
+        if steps:
+            content = content.replace("dev.watch8.hybrid", "dev.watch8.daily").replace("Wrist RS Puls", "Wrist RS Steg")
+            content = content.replace('versionName="0.13"', 'versionName="0.14"').replace('versionCode="13"', 'versionCode="14"')
+            template = template.replace('<DefaultProviderPolicy defaultSystemProvider="STEP_COUNT"',
+                '<DefaultProviderPolicy primaryProvider="dev.watch8.surface/dev.watch8.surface.StepCard" '
+                'primaryProviderType="SHORT_TEXT" defaultSystemProvider="STEP_COUNT"')
+        manifest.write_text(content)
         start = template.index('<ComplicationSlot slotId="2"')
         end = template.index('</ComplicationSlot>', start) + len('</ComplicationSlot>')
         template = template[:start] + (here / "pulse.xml").read_text() + template[end:]

@@ -110,3 +110,37 @@ mod health_tests {
         assert_eq!(needs(0, 0, 100, 10, 0), 1);
     }
 }
+
+// A restored cache can predate today's first passive batch.
+#[no_mangle]
+pub extern "system" fn Java_dev_watch8_surface_StepCard_today(
+    _: usize,
+    _: usize,
+    now: i64,
+    local_minute: i32,
+    stamp: i64,
+    offset: i32,
+    count: i32,
+) -> i32 {
+    let midnight = local_minute.div_euclid(1440) as i64 * 86_400_000;
+    if count >= 0 && stamp > 0 && stamp <= now && same_day(stamp, offset, midnight) {
+        count
+    } else {
+        -1
+    }
+}
+
+#[test]
+fn restored_step_card_only_shows_current_local_day() {
+    let day = 86_400_000i64 * 20_500;
+    let hour = 3_600_000;
+    let count = |t, offset, n| {
+        Java_dev_watch8_surface_StepCard_today(0, 0, day + hour, 20500 * 1440 + 180, t, offset, n)
+    };
+    assert_eq!(count(day - 3_600_001, 3_600_000, 2300), -1);
+    assert_eq!(count(day - 3_600_000, 3_600_000, 0), 0);
+    assert_eq!(count(day, 3_600_000, 1500), 1500);
+    assert_eq!(count(day + hour + 1, 7_200_000, 55), -1);
+    assert_eq!(count(0, 0, 5), -1);
+    assert_eq!(count(day, 3_600_000, -1), -1);
+}

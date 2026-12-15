@@ -9,11 +9,15 @@ current() {
 case ${2:-status} in
     status) current; exit 0 ;;
     select) face=dev.watch8.wrist ;;
+    daily) face=dev.watch8.daily
+        adb shell dumpsys package dev.watch8.surface | grep -q 'dev.watch8.surface/.StepCard' || {
+            echo 'Install the step provider first.' >&2; exit 1;
+        } ;;
     hybrid) face=dev.watch8.hybrid
         adb shell dumpsys package dev.watch8.surface | grep -q 'dev.watch8.surface/.PulseCard' || {
             echo 'Install the native pulse provider first.' >&2; exit 1;
         } ;;
-    *) echo 'Expected status, select or hybrid' >&2; exit 2 ;;
+    *) echo 'Expected status, select, hybrid or daily' >&2; exit 2 ;;
 esac
 adb shell pm path "$face" | grep '^package:'
 before=$(current)
